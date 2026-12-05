@@ -1,0 +1,28 @@
+name: build-dylib
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build HeartKR.dylib (arm64, iOS)
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          clang -arch arm64 -dynamiclib \
+            -isysroot "$SDK" \
+            -miphoneos-version-min=14.0 \
+            -fobjc-arc -fvisibility=hidden -O2 \
+            -framework Foundation -framework UIKit \
+            -Wl,-install_name,@rpath/HeartKR.dylib \
+            -o HeartKR.dylib src/HeartKR.m
+          file HeartKR.dylib
+          otool -l HeartKR.dylib | grep -A3 LC_ID_DYLIB || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HeartKR-dylib
+          path: HeartKR.dylib
+          if-no-files-found: error
